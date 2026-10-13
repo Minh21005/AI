@@ -26,34 +26,30 @@ for date_key, daily_data in raw_data.items():
     if isinstance(daily_data, dict):
         for time_key, metrics in daily_data.items():
             if isinstance(metrics, dict):
-                record = {'Date': date_key, 'RecordID': time_key}
+                record = {'Date': date_key, 'Time': time_key}
                 record.update(metrics)
                 records.append(record)
 
 df = pd.DataFrame(records)
 
-if 'time' in df.columns:
-    df['Datetime'] = pd.to_datetime(df['Date'] + ' ' + df['time'], errors='coerce', utc=True, format='mixed')
-else:
-    df['Datetime'] = pd.to_datetime(df['Date'], errors='coerce', utc=True, format='mixed')
+df['Datetime'] = pd.to_datetime(df['Date'] + ' ' + df['Time'], errors='coerce', utc=True, format='mixed')
 
 df = df.sort_values('Datetime').reset_index(drop=True)
-df.set_index('Datetime', inplace=True)
 
 # LỌC VÀ ĐỔI TÊN CÁC CỘT DỮ LIỆU THỰC TẾ
 # Bỏ qua các cột trống/hỏng (như RADIATION, RAINFALL...)
 col_mapping = {
-    't': 'Nhiet_Do',
-    'h': 'Do_Am',
-    'rad': 'Buc_Xa',
-    'rai': 'Mua',
-    'w': 'Gio'
+    't': 'Temperature',
+    'h': 'Humidity',
+    'rad': 'Rad',
+    'rai': 'Rain',
+    'w': 'Wind'
 }
 
-# Chỉ chọn những cột thực sự tồn tại trong dataframe và nằm trong mapping
 available_cols = [c for c in col_mapping.keys() if c in df.columns]
-df_numeric = df[available_cols].copy()
-df_numeric.rename(columns=col_mapping, inplace=True)
+
+df_processed = df[['Date', 'Time'] + available_cols].copy()
+df_processed = df.rename(columns=col_mapping, inplace=True)
 
 df_numeric.ffill(inplace=True)
 df_numeric.dropna(inplace=True)
@@ -61,14 +57,14 @@ df_numeric.dropna(inplace=True)
 # ==========================================
 # 2. HÀM TẠO ĐẶC TRƯNG TỰ HỒI QUY
 # ==========================================
-def create_autoregressive_features(data, lag_p=3):
+def create_autoregressive_features(data, lag_p=10):
     df_lagged = data.copy()
     for col in data.columns:
         for lag in range(1, lag_p + 1):
             df_lagged[f'{col}_lag_{lag}'] = data[col].shift(lag)
     return df_lagged.dropna().reset_index(drop=True)
 
-lag_p = 3
+lag_p = 10
 df_features = create_autoregressive_features(df_numeric, lag_p=lag_p)
 actual_numeric_cols = df_numeric.columns.tolist()
 

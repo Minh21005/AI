@@ -5,16 +5,18 @@ import matplotlib.pyplot as plt
 variables = ['Nhiet_Do', 'Do_Am', 'Buc_Xa', 'Mua', 'Gio']
 colors = ['#d62728', '#1f77b4', '#ff7f0e', '#2ca02c', '#9467bd']
 
+def prepare_time_index(df):
+    """Tạo mốc thời gian từ Date và Time làm index cho đồ thị mà không cần cột Datetime trong CSV."""
+    if 'Date' in df.columns and 'Time' in df.columns:
+        time_index = pd.to_datetime(df['Date'].astype(str) + ' ' + df['Time'].astype(str), errors='coerce')
+        df = df.set_index(time_index)
+    return df
+
 # ==========================================
 # 1. ĐỒ THỊ DỮ LIỆU GỐC (1_firebase_raw_data.csv)
 # ==========================================
-# Đọc file không dùng index_col để tránh lỗi nếu cột index là số
 df_raw = pd.read_csv('1_firebase_raw_data.csv')
-
-# Kiểm tra nếu có cột Datetime thì đặt làm index, nếu không dùng index mặc định
-if 'Datetime' in df_raw.columns:
-    df_raw['Datetime'] = pd.to_datetime(df_raw['Datetime'])
-    df_raw.set_index('Datetime', inplace=True)
+df_raw = prepare_time_index(df_raw)
 
 fig1, axes1 = plt.subplots(nrows=5, ncols=1, figsize=(15, 12), sharex=True)
 fig1.suptitle('1. Dữ Liệu Khí Tượng Gốc Từ Firebase', fontsize=16, fontweight='bold', y=0.98)
@@ -35,10 +37,7 @@ print("Đã lưu đồ thị 1 vào file: 'chart_1_raw_data.png'")
 # 2. ĐỒ THỊ KẾT QUẢ BẤT THƯỜNG (2_anomaly_detection_results.csv)
 # ==========================================
 df_anomalies = pd.read_csv('2_anomaly_detection_results.csv')
-
-if 'Datetime' in df_anomalies.columns:
-    df_anomalies['Datetime'] = pd.to_datetime(df_anomalies['Datetime'])
-    df_anomalies.set_index('Datetime', inplace=True)
+df_anomalies = prepare_time_index(df_anomalies)
 
 fig2, axes2 = plt.subplots(nrows=5, ncols=1, figsize=(15, 12), sharex=True)
 fig2.suptitle('2. Điểm Dữ Liệu Bất Thường (LOF Detection)', fontsize=16, fontweight='bold', y=0.98)
@@ -68,10 +67,7 @@ print("Đã lưu đồ thị 2 vào file: 'chart_2_anomalies.png'")
 # 3. ĐỒ THỊ DỮ LIỆU SAU KHÔI PHỤC (3_imputed_predictions_results.csv)
 # ==========================================
 df_imputed = pd.read_csv('3_imputed_predictions_results.csv')
-
-if 'Datetime' in df_imputed.columns:
-    df_imputed['Datetime'] = pd.to_datetime(df_imputed['Datetime'])
-    df_imputed.set_index('Datetime', inplace=True)
+df_imputed = prepare_time_index(df_imputed)
 
 fig3, axes3 = plt.subplots(nrows=5, ncols=1, figsize=(15, 12), sharex=True)
 fig3.suptitle('3. Dữ Liệu Đã Được Khôi Phục (Ridge Regression Imputation)', fontsize=16, fontweight='bold', y=0.98)
